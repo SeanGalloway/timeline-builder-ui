@@ -3,9 +3,29 @@ import { API_BASE_URL } from '@/config/api';
 
 class ApiService {
   private baseUrl: string;
+  private getAccessToken: (() => Promise<string>) | null = null;
 
   constructor() {
     this.baseUrl = API_BASE_URL;
+  }
+
+  setTokenGetter(getAccessToken: () => Promise<string>) {
+    this.getAccessToken = getAccessToken;
+  }
+
+  private async getAuthHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {};
+    
+    if (this.getAccessToken) {
+      try {
+        const token = await this.getAccessToken();
+        headers['Authorization'] = `Bearer ${token}`;
+      } catch (error) {
+        console.error('Failed to get access token:', error);
+      }
+    }
+    
+    return headers;
   }
 
   private async request<T>(
@@ -13,12 +33,14 @@ class ApiService {
     options?: RequestInit
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
+    const authHeaders = await this.getAuthHeaders();
     
     try {
       const response = await fetch(url, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
           ...options?.headers,
         },
       });
@@ -85,8 +107,10 @@ class ApiService {
     }
 
     const url = `${this.baseUrl}/api/images/upload`;
+    const authHeaders = await this.getAuthHeaders();
     const response = await fetch(url, {
       method: 'POST',
+      headers: authHeaders,
       body: formData,
     });
 
