@@ -1,6 +1,28 @@
 import { Timeline } from "@/components/timeline/Timeline";
+import { useAuth0 } from "@auth0/auth0-react";
+import { useEffect } from "react";
 
 const Index = () => {
+  const { isLoading, isAuthenticated, loginWithRedirect } = useAuth0();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      loginWithRedirect();
+    }
+  }, [isLoading, isAuthenticated, loginWithRedirect]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null; // Will redirect via useEffect
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
